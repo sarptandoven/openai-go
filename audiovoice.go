@@ -281,10 +281,7 @@ type AudioVoiceNewParamsBodyAudioSample struct {
 func (r AudioVoiceNewParamsBodyAudioSample) MarshalMultipart() (data []byte, contentType string, err error) {
 	buf := bytes.NewBuffer(nil)
 	writer := multipart.NewWriter(buf)
-	err = apiform.MarshalRoot(r, writer)
-	if err == nil {
-		err = apiform.WriteExtras(writer, r.ExtraFields())
-	}
+	err = apiform.MarshalEncodedRoot(r, writer, r.ExtraFields(), nil)
 	if err != nil {
 		_ = writer.Close()
 		return nil, "", err
@@ -299,10 +296,7 @@ func (r AudioVoiceNewParamsBodyAudioSample) MarshalMultipart() (data []byte, con
 // MarshalMultipartTo writes multipart fields without buffering file contents.
 // The caller owns writer and must close it to finish the multipart body.
 func (r AudioVoiceNewParamsBodyAudioSample) MarshalMultipartTo(writer *multipart.Writer) error {
-	if err := apiform.MarshalRoot(r, writer); err != nil {
-		return err
-	}
-	return apiform.WriteExtras(writer, r.ExtraFields())
+	return apiform.MarshalEncodedRoot(r, writer, r.ExtraFields(), nil)
 }
 
 func init() {
@@ -338,10 +332,7 @@ type AudioVoiceNewParamsBodyPrompt struct {
 func (r AudioVoiceNewParamsBodyPrompt) MarshalMultipart() (data []byte, contentType string, err error) {
 	buf := bytes.NewBuffer(nil)
 	writer := multipart.NewWriter(buf)
-	err = apiform.MarshalRoot(r, writer)
-	if err == nil {
-		err = apiform.WriteExtras(writer, r.ExtraFields())
-	}
+	err = apiform.MarshalEncodedRoot(r, writer, r.ExtraFields(), nil)
 	if err != nil {
 		_ = writer.Close()
 		return nil, "", err
@@ -356,10 +347,7 @@ func (r AudioVoiceNewParamsBodyPrompt) MarshalMultipart() (data []byte, contentT
 // MarshalMultipartTo writes multipart fields without buffering file contents.
 // The caller owns writer and must close it to finish the multipart body.
 func (r AudioVoiceNewParamsBodyPrompt) MarshalMultipartTo(writer *multipart.Writer) error {
-	if err := apiform.MarshalRoot(r, writer); err != nil {
-		return err
-	}
-	return apiform.WriteExtras(writer, r.ExtraFields())
+	return apiform.MarshalEncodedRoot(r, writer, r.ExtraFields(), nil)
 }
 
 func init() {

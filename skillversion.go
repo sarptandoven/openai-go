@@ -217,10 +217,7 @@ type SkillVersionNewParams struct {
 func (r SkillVersionNewParams) MarshalMultipart() (data []byte, contentType string, err error) {
 	buf := bytes.NewBuffer(nil)
 	writer := multipart.NewWriter(buf)
-	err = apiform.MarshalRoot(r, writer)
-	if err == nil {
-		err = apiform.WriteExtras(writer, r.ExtraFields())
-	}
+	err = apiform.MarshalEncodedRoot(r, writer, r.ExtraFields(), nil)
 	if err != nil {
 		_ = writer.Close()
 		return nil, "", err
@@ -235,10 +232,7 @@ func (r SkillVersionNewParams) MarshalMultipart() (data []byte, contentType stri
 // MarshalMultipartTo writes multipart fields without buffering file contents.
 // The caller owns writer and must close it to finish the multipart body.
 func (r SkillVersionNewParams) MarshalMultipartTo(writer *multipart.Writer) error {
-	if err := apiform.MarshalRoot(r, writer); err != nil {
-		return err
-	}
-	return apiform.WriteExtras(writer, r.ExtraFields())
+	return apiform.MarshalEncodedRoot(r, writer, r.ExtraFields(), nil)
 }
 
 // Only one field can be non-zero.

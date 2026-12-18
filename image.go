@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"maps"
 	"mime/multipart"
 	"net/http"
 	"slices"
@@ -82,9 +83,11 @@ func (r *ImageService) EditStreaming(ctx context.Context, body ImageEditParams, 
 	)
 	var preClientOpts = []option.RequestOption{requestconfig.WithBearerAuthSecurity()}
 	opts = slices.Concat(preClientOpts, r.Options, opts)
-	body.SetExtraFields(map[string]any{
-		"stream": "true",
-	})
+	// Copy metadata before setting stream so callers can reuse a body.
+	extras := make(map[string]any, len(body.ExtraFields())+1)
+	maps.Copy(extras, body.ExtraFields())
+	extras["stream"] = "true"
+	body.SetExtraFields(extras)
 	path := "images/edits"
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, requestconfig.MultipartBody(body), &raw, opts...)
 	return ssestream.NewStream[ImageEditStreamEventUnion](ssestream.NewDecoder(raw), err)
@@ -1033,10 +1036,7 @@ type ImageNewVariationParams struct {
 func (r ImageNewVariationParams) MarshalMultipart() (data []byte, contentType string, err error) {
 	buf := bytes.NewBuffer(nil)
 	writer := multipart.NewWriter(buf)
-	err = apiform.MarshalRoot(r, writer)
-	if err == nil {
-		err = apiform.WriteExtras(writer, r.ExtraFields())
-	}
+	err = apiform.MarshalEncodedRoot(r, writer, r.ExtraFields(), nil)
 	if err != nil {
 		_ = writer.Close()
 		return nil, "", err
@@ -1051,10 +1051,7 @@ func (r ImageNewVariationParams) MarshalMultipart() (data []byte, contentType st
 // MarshalMultipartTo writes multipart fields without buffering file contents.
 // The caller owns writer and must close it to finish the multipart body.
 func (r ImageNewVariationParams) MarshalMultipartTo(writer *multipart.Writer) error {
-	if err := apiform.MarshalRoot(r, writer); err != nil {
-		return err
-	}
-	return apiform.WriteExtras(writer, r.ExtraFields())
+	return apiform.MarshalEncodedRoot(r, writer, r.ExtraFields(), nil)
 }
 
 // The format in which the generated images are returned. Must be one of `url` or
@@ -1194,10 +1191,7 @@ type ImageEditParams struct {
 func (r ImageEditParams) MarshalMultipart() (data []byte, contentType string, err error) {
 	buf := bytes.NewBuffer(nil)
 	writer := multipart.NewWriter(buf)
-	err = apiform.MarshalRoot(r, writer)
-	if err == nil {
-		err = apiform.WriteExtras(writer, r.ExtraFields())
-	}
+	err = apiform.MarshalEncodedRoot(r, writer, r.ExtraFields(), nil)
 	if err != nil {
 		_ = writer.Close()
 		return nil, "", err
@@ -1212,10 +1206,7 @@ func (r ImageEditParams) MarshalMultipart() (data []byte, contentType string, er
 // MarshalMultipartTo writes multipart fields without buffering file contents.
 // The caller owns writer and must close it to finish the multipart body.
 func (r ImageEditParams) MarshalMultipartTo(writer *multipart.Writer) error {
-	if err := apiform.MarshalRoot(r, writer); err != nil {
-		return err
-	}
-	return apiform.WriteExtras(writer, r.ExtraFields())
+	return apiform.MarshalEncodedRoot(r, writer, r.ExtraFields(), nil)
 }
 
 // Only one field can be non-zero.

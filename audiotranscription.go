@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"maps"
 	"mime/multipart"
 	"net/http"
 	"slices"
@@ -67,9 +68,11 @@ func (r *AudioTranscriptionService) NewStreaming(ctx context.Context, body Audio
 	)
 	var preClientOpts = []option.RequestOption{requestconfig.WithBearerAuthSecurity()}
 	opts = slices.Concat(preClientOpts, r.Options, opts)
-	body.SetExtraFields(map[string]any{
-		"stream": "true",
-	})
+	// Copy metadata before setting stream so callers can reuse a body.
+	extras := make(map[string]any, len(body.ExtraFields())+1)
+	maps.Copy(extras, body.ExtraFields())
+	extras["stream"] = "true"
+	body.SetExtraFields(extras)
 	path := "audio/transcriptions"
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, requestconfig.MultipartBody(body), &raw, opts...)
 	return ssestream.NewStream[TranscriptionStreamEventUnion](ssestream.NewDecoder(raw), err)
@@ -920,10 +923,7 @@ type AudioTranscriptionNewParams struct {
 func (r AudioTranscriptionNewParams) MarshalMultipart() (data []byte, contentType string, err error) {
 	buf := bytes.NewBuffer(nil)
 	writer := multipart.NewWriter(buf)
-	err = apiform.MarshalRoot(r, writer)
-	if err == nil {
-		err = apiform.WriteExtras(writer, r.ExtraFields())
-	}
+	err = apiform.MarshalEncodedRoot(r, writer, r.ExtraFields(), nil)
 	if err != nil {
 		_ = writer.Close()
 		return nil, "", err
@@ -938,10 +938,7 @@ func (r AudioTranscriptionNewParams) MarshalMultipart() (data []byte, contentTyp
 // MarshalMultipartTo writes multipart fields without buffering file contents.
 // The caller owns writer and must close it to finish the multipart body.
 func (r AudioTranscriptionNewParams) MarshalMultipartTo(writer *multipart.Writer) error {
-	if err := apiform.MarshalRoot(r, writer); err != nil {
-		return err
-	}
-	return apiform.WriteExtras(writer, r.ExtraFields())
+	return apiform.MarshalEncodedRoot(r, writer, r.ExtraFields(), nil)
 }
 
 // Only one field can be non-zero.
